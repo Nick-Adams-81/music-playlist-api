@@ -1,6 +1,6 @@
 from flask import Flask
 from .extensions import db, migrate
-from .routes import test_bp
+from .routes import test_bp, health_bp
 from .config import DevelopmentConfig, TestingConfig, ProductionConfig
 
 def create_app(config_name):
@@ -20,4 +20,6 @@ def create_app(config_name):
     migrate.init_app(app, db)
     
     app.register_blueprint(test_bp)
+    app.register_blueprint(health_bp)
+    
     return app
