@@ -14,4 +14,3 @@ def test_route():
 @health_bp.get("/health")
 def health_check():
     return jsonify({"message": "health check good!"})
-
