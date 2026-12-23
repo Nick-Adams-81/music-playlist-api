@@ -1,5 +1,6 @@
 from flask import Flask
 from .extensions import db, migrate
+from .models import User
 from .routes import test_bp, health_bp
 from .config import DevelopmentConfig, TestingConfig, ProductionConfig
 
