@@ -1,9 +1,24 @@
 from flask import Blueprint, request, jsonify
 from app.extensions import db
 from app.models import User
-from werkzeug.security import generate_password_hash
+from werkzeug.security import generate_password_hash, check_password_hash
 
 auth_bp = Blueprint("auth", __name__)
+
+def check_password(email, password):
+    user = User.query.filter_by(email=email).first()
+    
+    if user is None:
+        return False, "invalid_credentials"
+    if not check_password_hash(user.password_hash, password):
+        return False, "invalid_credentials"
+    
+    user_info = {
+        "id": user.id,
+        "email": user.email
+    }
+    
+    return True, user_info
 
 def register_user(email, password):
     password_hash = generate_password_hash(password)
@@ -53,9 +68,9 @@ def register():
             "error": "validation_error",
             "message": "Password must be at least 8 characters long"
             }), 400
-        
+
     success, error_code, user = register_user(email, password)
-    
+
     if not success and error_code == "email_exists":
         return jsonify({
             "error": "conflict",
@@ -67,3 +82,9 @@ def register():
         "email": email,
         "created_at": user.created_at.isoformat()
         }), 201
+    
+@auth_bp.get("/debug-password")
+def debug_password():
+    print(check_password("testuser@example.com", "abcdefgh"))
+    print(check_password("testuser@example.com", "wrongpassword"))
+    return {"status": "ok"}
