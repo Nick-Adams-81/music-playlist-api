@@ -1,24 +1,43 @@
-from flask import Blueprint, request, jsonify
+from flask import Blueprint, request, jsonify, current_app
 from app.extensions import db
 from app.models import User
 from werkzeug.security import generate_password_hash, check_password_hash
+from datetime import datetime, timedelta, timezone
+import jwt
 
 auth_bp = Blueprint("auth", __name__)
 
-def check_password(email, password):
+def login_user(email, password):
     user = User.query.filter_by(email=email).first()
     
     if user is None:
-        return False, "invalid_credentials"
-    if not check_password_hash(user.password_hash, password):
-        return False, "invalid_credentials"
+        return False, None, "invalid_credentials"
     
-    user_info = {
-        "id": user.id,
-        "email": user.email
+    if not check_password_hash(user.password_hash, password):
+        return False, None, "invalid_credentials"
+    
+    user_id = user.id
+    jwt_lifetime = current_app.config["JWT_ACCESS_LIFETIME_SECONDS"]
+    now = datetime.now(timezone.utc)
+    exp = now + timedelta(seconds=jwt_lifetime)
+    
+    payload = {
+        "sub": str(user_id),
+        "role": "user",
+        "exp": exp
     }
     
-    return True, user_info
+    JWT_SECRET = current_app.config["JWT_SECRET"]
+    token = jwt.encode(payload, JWT_SECRET, algorithm="HS256")
+
+    user_info = {
+        "id": user.id,
+        "email": user.email,
+        "token": token
+    }
+    
+    return True, user_info, None
+
 
 def register_user(email, password):
     password_hash = generate_password_hash(password)
@@ -82,9 +101,24 @@ def register():
         "email": email,
         "created_at": user.created_at.isoformat()
         }), 201
+
+@auth_bp.post("/login")
+def login():
+    data = request.get_json()
+    email = data.get("email")
+    password = data.get("password")
     
+    if not email or not password:
+        return jsonify({"error": "email and password are required"}), 400
+    
+    success, user_info, error_code = login_user(email, password)
+    
+    if not success and error_code == "invalid_credentials":
+        return jsonify({"error": "Invalid credentials"}), 401
+    return jsonify(user_info), 200
+
 @auth_bp.get("/debug-password")
 def debug_password():
-    print(check_password("testuser@example.com", "abcdefgh"))
-    print(check_password("testuser@example.com", "wrongpassword"))
+    print(login_user("testuser@example.com", "abcdefgh"))
+    print(login_user("testuser@example.com", "wrongpassword"))
     return {"status": "ok"}
