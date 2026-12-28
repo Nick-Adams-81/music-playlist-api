@@ -5,6 +5,7 @@ from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime, timedelta, timezone
 import jwt
 from app.helpers.token_required import token_required
+from app.services.auth_services import register_user
 
 auth_bp = Blueprint("auth", __name__)
 
@@ -40,16 +41,16 @@ def login_user(email, password):
     return True, user_info, None
 
 
-def register_user(email, password):
-    password_hash = generate_password_hash(password)
-    user = User(email=email, password_hash=password_hash)
-    try:
-        db.session.add(user)
-        db.session.commit()
-    except Exception:
-        db.session.rollback()
-        return False, "email_exists", None
-    return True, None, user
+# def register_user(email, password):
+#     password_hash = generate_password_hash(password)
+#     user = User(email=email, password_hash=password_hash)
+#     try:
+#         db.session.add(user)
+#         db.session.commit()
+#     except Exception:
+#         db.session.rollback()
+#         return False, "email_exists", None
+#     return True, None, user
 
 @auth_bp.post("/register")
 def register():
@@ -149,7 +150,7 @@ def update_current_user():
     if not isinstance(email, str):
         return jsonify({
             "error": "type of email must be a string"
-        }), 400
+        }), 40
 
     user = User.query.get(g.user_id)
     if user is None:
@@ -164,6 +165,21 @@ def update_current_user():
         "email": user.email,
         "created_at": user.created_at.isoformat()
     }), 200
+    
+@auth_bp.get("/admin-ping")
+@token_required
+def get_is_admin():
+    user = User.query.get(g.user_id)
+    role = user.role
+    if role != "admin":
+        return jsonify({
+            "message": "user is not an admin",
+            "role": role
+            }), 403
+    return jsonify({
+        "message": "user is an admin", 
+        "role": role
+        }), 200
 
 @auth_bp.get("/debug-password")
 def debug_password():
