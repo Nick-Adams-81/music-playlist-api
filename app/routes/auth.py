@@ -1,9 +1,10 @@
-from flask import Blueprint, request, jsonify, current_app
+from flask import Blueprint, request, jsonify, current_app, g
 from app.extensions import db
 from app.models import User
 from werkzeug.security import generate_password_hash, check_password_hash
 from datetime import datetime, timedelta, timezone
 import jwt
+from app.helpers.token_required import token_required
 
 auth_bp = Blueprint("auth", __name__)
 
@@ -116,6 +117,53 @@ def login():
     if not success and error_code == "invalid_credentials":
         return jsonify({"error": "Invalid credentials"}), 401
     return jsonify(user_info), 200
+
+@auth_bp.get("/me")
+@token_required
+def get_current_user():
+    user = User.query.get(g.user_id)
+    if user is None:
+        return jsonify({
+            "error": "user_not_found"
+        }), 404
+    return jsonify({
+        "id": user.id,
+        "email": user.email,
+        "created_at": user.created_at.isoformat()
+    }), 200
+
+@auth_bp.patch("/me")
+@token_required
+def update_current_user():
+    data = request.get_json()
+    if not data:
+        return jsonify({
+            "error": "Request body must be JSON"
+        }), 400
+        
+    email = data.get("email")
+    if email is None:
+        return jsonify({
+            "error": "Email is required"
+        }), 400
+    if not isinstance(email, str):
+        return jsonify({
+            "error": "type of email must be a string"
+        }), 400
+
+    user = User.query.get(g.user_id)
+    if user is None:
+        return jsonify({
+            "error": "user_not_found"
+        }), 404
+    user.email = email
+    db.session.commit()
+    
+    return jsonify({
+        "id": user.id,
+        "email": user.email,
+        "created_at": user.created_at.isoformat()
+    }), 200
 
 @auth_bp.get("/debug-password")
 def debug_password():
