@@ -1,0 +1,23 @@
+from app.extensions import db
+from app.models import Playlist
+from sqlalchemy.exc import IntegrityError
+from app.helpers.playlist_to_dict import playlist_to_dict
+
+def get_all_playlists(user_id):
+    playlists = Playlist.query.filter_by(user_id=user_id).order_by(Playlist.id).all()
+    return [playlist_to_dict(p) for p in playlists]
+
+def create_playlist(user_id, data):
+    playlist = Playlist(
+        name = data.get("name"),
+        description = data.get("description"),
+    )
+
+    playlist.user_id = user_id
+    try:
+        db.session.add(playlist)
+        db.session.commit()
+    except IntegrityError:
+        db.session.rollback()
+        return None
+    return playlist
