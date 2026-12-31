@@ -1,6 +1,10 @@
 from flask import Blueprint, current_app, jsonify, request, g
 from app.helpers.token_required import token_required
-from app.services.playlist_service import create_playlist, get_all_playlists
+from app.services.playlist_service import (create_playlist,
+                                           get_all_playlists,
+                                           get_playlist_by_id
+                                           )
+
 
 playlist_bp = Blueprint("playlist", __name__)
 
@@ -40,3 +44,26 @@ def create_new_playlist():
     }
     return jsonify(playlist_json), 201
 
+@playlist_bp.get("/playlist/<int:playlist_id>")
+@token_required
+def view_playlist_by_id(playlist_id):
+    user_id = g.user_id
+    row = get_playlist_by_id(playlist_id)
+
+    if row is None:
+        return jsonify({
+            "error": "playlist not found"
+        }), 404
+    
+    if row.user_id != user_id:
+        return jsonify({
+            "error": "Forbidden: you do not own this playlist"
+        }), 403
+        
+    row_json = {
+        "id": row.id,
+        "name": row.name,
+        "description": row.description,
+        "user_id": row.user_id
+    }
+    return jsonify(row_json), 200

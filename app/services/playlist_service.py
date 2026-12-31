@@ -12,7 +12,6 @@ def create_playlist(user_id, data):
         name = data.get("name"),
         description = data.get("description"),
     )
-
     playlist.user_id = user_id
     try:
         db.session.add(playlist)
@@ -20,4 +19,8 @@ def create_playlist(user_id, data):
     except IntegrityError:
         db.session.rollback()
         return None
+    return playlist
+
+def get_playlist_by_id(playlist_id):
+    playlist = Playlist.query.filter_by(id=playlist_id).first()
     return playlist
