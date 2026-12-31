@@ -24,3 +24,24 @@ def create_playlist(user_id, data):
 def get_playlist_by_id(playlist_id):
     playlist = Playlist.query.filter_by(id=playlist_id).first()
     return playlist
+
+def update_playlist_by_id(playlist_id, data):
+    playlist = Playlist.query.filter_by(id=playlist_id).first()
+    if not playlist:
+        return None
+
+    if "name" in data:
+        playlist.name = data["name"]
+    if "description" in data:
+        playlist.description = data["description"]
+    db.session.commit()
+
+    return playlist
+
+def delete_playlist_by_id(playlist_id):
+    playlist = Playlist.query.filter_by(id=playlist_id).first()
+    if not playlist:
+        return None
+    db.session.delete(playlist)
+    db.session.commit()
+    return True

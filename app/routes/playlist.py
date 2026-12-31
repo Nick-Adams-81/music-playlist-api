@@ -1,8 +1,11 @@
 from flask import Blueprint, current_app, jsonify, request, g
 from app.helpers.token_required import token_required
+from app.helpers.playlist_to_dict import playlist_to_dict
 from app.services.playlist_service import (create_playlist,
                                            get_all_playlists,
-                                           get_playlist_by_id
+                                           get_playlist_by_id,
+                                           update_playlist_by_id,
+                                           delete_playlist_by_id
                                            )
 
 
@@ -67,3 +70,35 @@ def view_playlist_by_id(playlist_id):
         "user_id": row.user_id
     }
     return jsonify(row_json), 200
+
+@playlist_bp.patch("/playlist/<int:playlist_id>")
+@token_required
+def update_playlist(playlist_id):
+    data = request.get_json()
+    # user_id = g.user_id
+    if not data:
+        return jsonify({
+            "error": "a JSON body is required"
+        }), 400
+    updatable_fields = ("name", "description")
+    if not any(field in data for field in updatable_fields):
+        return jsonify({
+            "error": "nothing to update"
+        }), 400
+
+    playlist = update_playlist_by_id(playlist_id, data)
+    if playlist is None:
+        return jsonify({
+            "error": "playlist not found"
+        }), 404
+    return jsonify(playlist_to_dict(playlist)), 200
+
+@playlist_bp.delete("/playlist/<int:playlist_id>")
+@token_required
+def delete_playlist(playlist_id):
+    deleted_playlist = delete_playlist_by_id(playlist_id)
+    if deleted_playlist is None:
+        return jsonify({
+            "error": "playlist not found"
+        }), 404
+    return "", 204
