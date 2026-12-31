@@ -25,8 +25,8 @@ def get_playlist_by_id(playlist_id):
     playlist = Playlist.query.filter_by(id=playlist_id).first()
     return playlist
 
-def update_playlist_by_id(playlist_id, data):
-    playlist = Playlist.query.filter_by(id=playlist_id).first()
+def update_playlist_by_id(user_id, playlist_id, data):
+    playlist = Playlist.query.filter_by(id=playlist_id, user_id=user_id).first()
     if not playlist:
         return None
 
@@ -38,8 +38,8 @@ def update_playlist_by_id(playlist_id, data):
 
     return playlist
 
-def delete_playlist_by_id(playlist_id):
-    playlist = Playlist.query.filter_by(id=playlist_id).first()
+def delete_playlist_by_id(user_id, playlist_id):
+    playlist = Playlist.query.filter_by(id=playlist_id, user_id=user_id).first()
     if not playlist:
         return None
     db.session.delete(playlist)

@@ -75,28 +75,31 @@ def view_playlist_by_id(playlist_id):
 @token_required
 def update_playlist(playlist_id):
     data = request.get_json()
-    # user_id = g.user_id
+    user_id = g.user_id
+
     if not data:
         return jsonify({
             "error": "a JSON body is required"
         }), 400
+        
     updatable_fields = ("name", "description")
     if not any(field in data for field in updatable_fields):
         return jsonify({
             "error": "nothing to update"
         }), 400
 
-    playlist = update_playlist_by_id(playlist_id, data)
-    if playlist is None:
+    updated_playlist = update_playlist_by_id(user_id, playlist_id, data)
+    if not updated_playlist:
         return jsonify({
             "error": "playlist not found"
         }), 404
-    return jsonify(playlist_to_dict(playlist)), 200
+    return jsonify(playlist_to_dict(updated_playlist)), 200
 
 @playlist_bp.delete("/playlist/<int:playlist_id>")
 @token_required
 def delete_playlist(playlist_id):
-    deleted_playlist = delete_playlist_by_id(playlist_id)
+    user_id = g.user_id
+    deleted_playlist = delete_playlist_by_id(user_id, playlist_id)
     if deleted_playlist is None:
         return jsonify({
             "error": "playlist not found"
