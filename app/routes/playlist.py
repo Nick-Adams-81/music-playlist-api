@@ -21,11 +21,16 @@ def get_playlist():
 @token_required
 def create_new_playlist():
     data = request.get_json()
+    if not data:
+        return jsonify({
+            "error": "validation_error",
+            "message": "no data present"
+        }), 400
     name = data.get("name")
     description = data.get("description")
-    if not data or not name:
+    if not name:
         return jsonify({
-            "error": "Missing fields",
+            "error": "validation_error",
             "message": "name is required"
         }), 400
     user_id = g.user_id
@@ -36,7 +41,7 @@ def create_new_playlist():
     new_playlist = create_playlist(user_id, playlist_data)
     if new_playlist is None:
         return jsonify({
-            "error": "missing playlist data",
+            "error": "validation_error",
             "message": "playlist cannot be empty"
         }), 400
     playlist_json = {
@@ -55,12 +60,14 @@ def view_playlist_by_id(playlist_id):
 
     if row is None:
         return jsonify({
-            "error": "playlist not found"
+            "error": "not_found",
+            "message": "Playlist not found"
         }), 404
     
     if row.user_id != user_id:
         return jsonify({
-            "error": "Forbidden: you do not own this playlist"
+            "error": "authorization_error",
+            "message": "You do not own this playlist"
         }), 403
         
     row_json = {
@@ -79,29 +86,48 @@ def update_playlist(playlist_id):
 
     if not data:
         return jsonify({
-            "error": "a JSON body is required"
+            "error": "validation_error",
+            "message": "no data to update"
         }), 400
         
+    user_playlist = get_playlist_by_id(playlist_id)
+    if user_playlist is None:
+        return jsonify({
+            "error": "not_found",
+            "message": "playlist not found"
+        }), 404
+        
+    if user_playlist.user_id != user_id:
+        return jsonify({
+            "error": "authorization_error",
+            "message": "you do not own this playlist"
+        }), 403
+
     updatable_fields = ("name", "description")
     if not any(field in data for field in updatable_fields):
         return jsonify({
-            "error": "nothing to update"
+            "error": "validation_error",
+            "message": "no data to update"
         }), 400
 
-    updated_playlist = update_playlist_by_id(user_id, playlist_id, data)
-    if not updated_playlist:
-        return jsonify({
-            "error": "playlist not found"
-        }), 404
+    updated_playlist = update_playlist_by_id(playlist_id, data)
     return jsonify(playlist_to_dict(updated_playlist)), 200
 
 @playlist_bp.delete("/playlist/<int:playlist_id>")
 @token_required
 def delete_playlist(playlist_id):
     user_id = g.user_id
-    deleted_playlist = delete_playlist_by_id(user_id, playlist_id)
-    if deleted_playlist is None:
+    user_playlist = get_playlist_by_id(playlist_id)
+    if user_playlist is None:
         return jsonify({
-            "error": "playlist not found"
+            "error": "not_found",
+            "message": "playlist not found"
         }), 404
+    if user_playlist.user_id != user_id:
+        return jsonify({
+            "error": "authorization_error",
+            "message": "you do not own this playlist"
+        }), 403
+    delete_playlist_by_id(user_playlist)
+
     return "", 204

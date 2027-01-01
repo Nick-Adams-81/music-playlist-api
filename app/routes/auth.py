@@ -41,17 +41,6 @@ def login_user(email, password):
     return True, user_info, None
 
 
-# def register_user(email, password):
-#     password_hash = generate_password_hash(password)
-#     user = User(email=email, password_hash=password_hash)
-#     try:
-#         db.session.add(user)
-#         db.session.commit()
-#     except Exception:
-#         db.session.rollback()
-#         return False, "email_exists", None
-#     return True, None, user
-
 @auth_bp.post("/register")
 def register():
     data = request.get_json()
