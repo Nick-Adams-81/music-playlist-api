@@ -7,15 +7,32 @@ from app.services.playlist_service import (create_playlist,
                                            update_playlist_by_id,
                                            delete_playlist_by_id
                                            )
-
+import math
 
 playlist_bp = Blueprint("playlist", __name__)
 
 @playlist_bp.get("/playlist")
 @token_required
 def get_playlist():
-    playlists = get_all_playlists(g.user_id)
-    return jsonify(playlists)
+    page = request.args.get("page", default=1, type=int) 
+    per_page = request.args.get("per_page", default=10, type=int)
+
+    if page < 1 or per_page < 1 or per_page > 50:
+        return jsonify({
+            "error": "validation_error",
+            "message": "page and per_page must be positive numbers, and per_page must be smaller than 50"
+        }), 400
+
+    playlists, total = get_all_playlists(g.user_id, page, per_page)
+    pages = math.ceil(total / per_page) if total > 0 else 0
+
+    return jsonify({
+        "page": page,
+        "per_page": per_page,
+        "total": total,
+        "pages": pages,
+        "items": playlists
+    }), 200
 
 @playlist_bp.post("/playlist")
 @token_required

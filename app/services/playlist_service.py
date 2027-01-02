@@ -3,9 +3,17 @@ from app.models import Playlist
 from sqlalchemy.exc import IntegrityError
 from app.helpers.playlist_to_dict import playlist_to_dict
 
-def get_all_playlists(user_id):
-    playlists = Playlist.query.filter_by(user_id=user_id).order_by(Playlist.id).all()
-    return [playlist_to_dict(p) for p in playlists]
+def get_all_playlists(user_id, page, per_page):
+    offset = (page -1) * per_page
+    playlists = (Playlist.query
+                 .filter_by(user_id=user_id)
+                 .order_by(Playlist.id)
+                 .limit(per_page)
+                 .offset(offset)
+                 .all()
+                )
+    total = Playlist.query.filter_by(user_id=user_id).count()
+    return [playlist_to_dict(p) for p in playlists], total
 
 def create_playlist(user_id, data):
     playlist = Playlist(
